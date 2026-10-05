@@ -77,7 +77,7 @@ struct PassportResult {
     /// Saves the JSON to a temp file for the share sheet.
     func exportFileURL() -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("passport-\(documentNumber).json")
+            .appendingPathComponent("passport-export.json")
         try? exportJSON().write(to: url, options: .atomic)
         return url
     }

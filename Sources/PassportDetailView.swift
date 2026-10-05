@@ -22,12 +22,12 @@ struct PassportDetailView: View {
 
             Section("Passport data (DG1)") {
                 row("Type", result.documentType)
-                row("Passport number", result.documentNumber)
+                row("Passport number", Mask.documentNumber(result.documentNumber))
                 row("Last name", result.lastName)
                 row("First name", result.firstName)
                 row("Nationality", result.nationality)
-                row("Date of birth", formatDate(result.dateOfBirth))
-                row("Expiry date", formatDate(result.dateOfExpiry))
+                row("Date of birth", Mask.birthDate(formatDate(result.dateOfBirth)))
+                row("Expiry date", Mask.expiryDate(formatDate(result.dateOfExpiry)))
                 row("Gender", result.gender)
                 row("Issuing authority", result.issuingAuthority)
             }
@@ -45,7 +45,7 @@ struct PassportDetailView: View {
                 row("EF.DG2 size", "\(result.dg2Bytes.count) bytes")
                 row("EF.SOD size", "\(result.sodBytes.count) bytes")
                 DisclosureGroup("DG1 hex preview") {
-                    Text(hexPreview(result.dg1Bytes))
+                    Text(maskedHexPreview(result.dg1Bytes))
                         .font(.system(.caption2, design: .monospaced))
                         .textSelection(.enabled)
                 }
@@ -78,6 +78,11 @@ struct PassportDetailView: View {
         let mm = yymmdd.dropFirst(2).prefix(2)
         let dd = yymmdd.suffix(2)
         return "\(century + yy)-\(mm)-\(dd)"
+    }
+
+    /// Only the DG1 header bytes as hex; the MRZ inside is hidden.
+    private func maskedHexPreview(_ bytes: [UInt8]) -> String {
+        hexPreview(bytes, limit: 5).replacingOccurrences(of: " …", with: "") + " •• •• •• (MRZ hidden)"
     }
 
     /// First 64 bytes as hex.

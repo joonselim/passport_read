@@ -69,6 +69,7 @@ Requirements: Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen), a real i
 
 ## Changes
 
+- **Masking.** After the camera scan, the passport number, birth date and expiry date are masked on every screen.
 - **Digital ID.** The home screen lists your IDs. Add passport issues a Digital ID bound to a Secure Enclave key. Details stay masked until Face ID. Present ID shares only the fields a verifier asks for.
 - **Encryption.** Passport data is sent with HPKE, and the server key is pinned in the app.
 - **First version.** Scan the MRZ, read the chip over NFC, and check it on the server.

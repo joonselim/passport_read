@@ -96,7 +96,7 @@ struct PresentView: View {
             }
         }
         if !r.disclosed.isEmpty {
-            Section("Verifier received") {
+            Section {
                 if case .text(let b64)? = r.disclosed["portrait"], let data = Data(base64Encoded: b64), let img = UIImage(data: data) {
                     HStack { Spacer(); Image(uiImage: img).resizable().scaledToFit().frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 8)); Spacer() }
                 }
@@ -104,9 +104,13 @@ struct PresentView: View {
                     HStack {
                         Text(FieldName.label(key)).foregroundStyle(.secondary)
                         Spacer()
-                        Text(r.disclosed[key]?.display ?? "").monospaced()
+                        Text(PresentationModel.masked(key, r.disclosed[key]?.display ?? "")).monospaced()
                     }
                 }
+            } header: {
+                Text("Verifier received")
+            } footer: {
+                Text("The verifier got the full values. They are masked here on screen.")
             }
         }
         Section("Verifier checks") {
@@ -142,6 +146,16 @@ final class PresentationModel: ObservableObject {
         ("nonce", "Fresh request"),
         ("requestedOnly", "Only requested fields"),
     ]
+
+    /// Masks passport number and dates on screen, like the rest of the app.
+    static func masked(_ key: String, _ value: String) -> String {
+        switch key {
+        case "document_number": return Mask.documentNumber(value)
+        case "birth_date": return Mask.birthDate(value)
+        case "expiry_date": return Mask.expiryDate(value)
+        default: return value
+        }
+    }
 
     /// Asks the verifier what it wants.
     func start(_ purpose: String) async {

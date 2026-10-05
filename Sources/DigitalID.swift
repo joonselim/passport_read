@@ -82,6 +82,16 @@ enum Mask {
     static func expiryDate(_ s: String) -> String {
         s.count == 10 ? String(s.prefix(7)) + "-••" : s
     }
+
+    /// MRZ birth date "900101" to "90••••"
+    static func mrzBirthDate(_ s: String) -> String {
+        s.count == 6 ? String(s.prefix(2)) + "••••" : s
+    }
+
+    /// MRZ expiry date "320424" to "3204••"
+    static func mrzExpiryDate(_ s: String) -> String {
+        s.count == 6 ? String(s.prefix(4)) + "••" : s
+    }
 }
 
 /// Human labels for field names.

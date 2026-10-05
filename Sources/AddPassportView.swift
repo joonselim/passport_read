@@ -69,9 +69,9 @@ struct AddPassportView: View {
                             }
                             VStack(alignment: .leading, spacing: 3) {
                                 Text("\(result.lastName) \(result.firstName)").font(.headline)
-                                Text(result.documentNumber).font(.subheadline.monospaced())
+                                Text(Mask.documentNumber(result.documentNumber)).font(.subheadline.monospaced())
                                 Text("\(result.nationality) · \(result.gender)").font(.caption).foregroundStyle(.secondary)
-                                Text("DOB \(result.dateOfBirth) · Exp \(result.dateOfExpiry)").font(.caption).foregroundStyle(.secondary)
+                                Text("DOB \(Mask.mrzBirthDate(result.dateOfBirth)) · Exp \(Mask.mrzExpiryDate(result.dateOfExpiry))").font(.caption.monospaced()).foregroundStyle(.secondary)
                             }
                         }
                         NavigationLink("All passport data") {
@@ -143,9 +143,7 @@ struct AddPassportView: View {
                 // Manual entry and server address.
                 Section {
                     DisclosureGroup("Enter MRZ manually", isExpanded: $showManualEntry) {
-                        LabeledTextField(title: "Passport number", placeholder: "e.g. M12345678", text: $vm.passportNumber, autoUppercase: true)
-                        LabeledTextField(title: "Date of birth (YYMMDD)", placeholder: "e.g. 900101", text: $vm.dateOfBirth, keyboard: .numberPad)
-                        LabeledTextField(title: "Expiry date (YYMMDD)", placeholder: "e.g. 301231", text: $vm.dateOfExpiry, keyboard: .numberPad)
+                        MaskedMRZFields(passportNumber: $vm.passportNumber, dateOfBirth: $vm.dateOfBirth, dateOfExpiry: $vm.dateOfExpiry)
                         Button("Read chip with these values") { Task { await vm.read() } }
                             .disabled(!vm.canRead || vm.isReading)
                     }
@@ -265,13 +263,11 @@ private struct MRZConfirmView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledTextField(title: "Passport number", placeholder: "", text: $passportNumber, autoUppercase: true)
-                    LabeledTextField(title: "Date of birth (YYMMDD)", placeholder: "", text: $dateOfBirth, keyboard: .numberPad)
-                    LabeledTextField(title: "Expiry date (YYMMDD)", placeholder: "", text: $dateOfExpiry, keyboard: .numberPad)
+                    MaskedMRZFields(passportNumber: $passportNumber, dateOfBirth: $dateOfBirth, dateOfExpiry: $dateOfExpiry)
                 } header: {
-                    Text("Check against the passport")
+                    Text("Scanned values")
                 } footer: {
-                    Text("Compare with the printed MRZ (bottom two lines). Fix any character that differs, then read the chip. 0/O, 5/S and 1/I are the usual mix-ups.")
+                    Text("Values are masked. If the chip read fails, tap Edit values and compare with the printed MRZ. 0/O, 5/S and 1/I are the usual mix-ups.")
                 }
                 Section {
                     Button {
@@ -285,6 +281,39 @@ private struct MRZConfirmView: View {
             }
             .navigationTitle("Confirm MRZ")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// The three MRZ values, masked on screen. "Edit values" opens the text fields.
+private struct MaskedMRZFields: View {
+    @Binding var passportNumber: String
+    @Binding var dateOfBirth: String
+    @Binding var dateOfExpiry: String
+    @State private var editing = false
+
+    var body: some View {
+        let empty = passportNumber.isEmpty && dateOfBirth.isEmpty && dateOfExpiry.isEmpty
+        if editing || empty {
+            LabeledTextField(title: "Passport number", placeholder: "e.g. M12345678", text: $passportNumber, autoUppercase: true)
+            LabeledTextField(title: "Date of birth (YYMMDD)", placeholder: "e.g. 900101", text: $dateOfBirth, keyboard: .numberPad)
+            LabeledTextField(title: "Expiry date (YYMMDD)", placeholder: "e.g. 301231", text: $dateOfExpiry, keyboard: .numberPad)
+            if !empty {
+                Button("Hide values") { editing = false }
+            }
+        } else {
+            maskedRow("Passport number", Mask.documentNumber(passportNumber))
+            maskedRow("Date of birth (YYMMDD)", Mask.mrzBirthDate(dateOfBirth))
+            maskedRow("Expiry date (YYMMDD)", Mask.mrzExpiryDate(dateOfExpiry))
+            Button("Edit values") { editing = true }
+        }
+    }
+
+    /// Label above a masked value.
+    private func maskedRow(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value.isEmpty ? "-" : value).font(.body.monospaced())
         }
     }
 }
